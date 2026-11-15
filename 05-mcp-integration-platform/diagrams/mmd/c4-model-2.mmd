@@ -1,0 +1,27 @@
+flowchart TB
+  user([User]):::person
+  cog[Cognito<br/>inbound JWT]:::sec
+  ag[Enterprise AI Agent<br/>plan · select · reason]:::agent
+  gwy[AgentCore Gateway<br/>MCP endpoint · discovery · policy]:::aws
+  idn[AgentCore Identity<br/>outbound OAuth]:::sec
+  subgraph mcp[MCP servers · Lambda targets]
+    crm[CRM MCP — Salesforce]:::m
+    itsm[ITSM MCP — ServiceNow]:::m
+    com[Comms MCP — Slack]:::m
+  end
+  audit[(DynamoDB<br/>idempotency + audit)]:::store
+  sm[Secrets Manager]:::sec
+
+  user --> cog --> ag --> gwy
+  gwy --> crm
+  gwy --> itsm
+  gwy --> com
+  gwy --> idn --> sm
+  gwy --> audit
+
+  classDef person fill:#eef0f2,stroke:#232f3e,color:#16191f,stroke-width:1.5px;
+  classDef sec fill:#fdecec,stroke:#d13212,color:#16191f,stroke-width:1.5px;
+  classDef agent fill:#f4ecff,stroke:#8c4fff,color:#16191f,stroke-width:1.5px;
+  classDef aws fill:#fff2e2,stroke:#ed7100,color:#16191f,stroke-width:1.5px;
+  classDef m fill:#fce9f2,stroke:#e7157b,color:#16191f,stroke-width:1.5px;
+  classDef store fill:#eef6e6,stroke:#1a7f37,color:#16191f,stroke-width:1.5px;

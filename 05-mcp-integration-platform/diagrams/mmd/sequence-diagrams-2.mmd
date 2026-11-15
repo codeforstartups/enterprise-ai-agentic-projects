@@ -1,0 +1,18 @@
+sequenceDiagram
+  autonumber
+  participant Ag as Agent
+  participant GW as Gateway
+  participant DD as DynamoDB (idempotency)
+  participant H as Human
+  participant SF as Salesforce
+  Ag->>GW: UpdateOpportunity (idempotency-key)
+  GW->>DD: Seen key before?
+  alt Duplicate
+    DD-->>GW: Return prior result (no-op)
+  else New mutation
+    GW->>H: Approve write?
+    H-->>GW: Approved
+    GW->>SF: Update (idempotent)
+    GW->>DD: Store key + result + audit
+  end
+  GW-->>Ag: Done

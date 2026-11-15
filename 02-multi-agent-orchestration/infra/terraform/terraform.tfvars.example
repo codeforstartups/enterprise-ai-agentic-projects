@@ -1,0 +1,6 @@
+region         = "ap-south-1"
+project_name   = "pinpole-agents"
+environment    = "dev"
+model_id       = "anthropic.claude-3-5-sonnet-20241022-v2:0"
+approval_email = "you@example.com"
+log_retention_days = 30

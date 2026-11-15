@@ -1,0 +1,15 @@
+sequenceDiagram
+  autonumber
+  participant Adm as Admin
+  participant SF as Step Functions
+  participant DD as DynamoDB
+  participant EM as Embeddings
+  participant OS as OpenSearch
+  Adm->>SF: Trigger re-index (version N+1)
+  SF->>DD: Scan docs where index_version < N+1
+  loop batched
+    SF->>EM: Re-embed with new model/schema
+    EM->>OS: Upsert new vectors (blue/green alias)
+    SF->>DD: Bump index_version
+  end
+  SF-->>Adm: Swap alias → N+1 complete

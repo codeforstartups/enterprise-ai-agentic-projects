@@ -1,0 +1,36 @@
+flowchart LR
+  subgraph src[Sources]
+    s3[(S3 landing)]:::store
+  end
+  subgraph evt[Event-driven ingestion]
+    eb[EventBridge]:::aws
+    q[SQS]:::aws
+    dlq[(DLQ)]:::sec
+  end
+  subgraph di[Document intelligence]
+    sfn[Step Functions]:::aws
+    tx[Textract / Bedrock VLM]:::aws
+    cls[Classify + validate]:::aws
+    a2i[A2I human review]:::sec
+  end
+  subgraph idx[Enrich + index]
+    enr[Normalize · entities · versioning]:::aws
+    emb[Bedrock embeddings]:::aws
+    oss[(OpenSearch Serverless)]:::store
+    ddb[(DynamoDB<br/>jobs · versions · lineage)]:::store
+  end
+  api[[Retrieval API<br/>API GW + Lambda]]:::aws
+
+  s3 --> eb --> q --> sfn
+  q -. poison .-> dlq
+  sfn --> tx --> cls
+  cls -->|low confidence| a2i --> enr
+  cls -->|high confidence| enr
+  enr --> emb --> oss
+  enr --> ddb
+  api --> oss
+  api --> ddb
+
+  classDef aws fill:#fff2e2,stroke:#ed7100,color:#16191f,stroke-width:1.5px;
+  classDef store fill:#eef6e6,stroke:#1a7f37,color:#16191f,stroke-width:1.5px;
+  classDef sec fill:#fdecec,stroke:#d13212,color:#16191f,stroke-width:1.5px;

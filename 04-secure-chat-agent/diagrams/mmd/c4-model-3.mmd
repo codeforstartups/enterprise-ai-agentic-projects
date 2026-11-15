@@ -1,0 +1,15 @@
+flowchart TB
+  jwt[/JWT/]:::io
+  val[Token validator<br/>sig · iss · exp · aud]:::comp
+  prin[Principal + tenant resolver]:::comp
+  pdp[Cedar PDP<br/>RBAC+ABAC+ACL]:::comp
+  filt[Retrieval filter<br/>applied pre-context]:::comp
+  recheck[Pre-tool re-check]:::comp
+  audit[Audit logger]:::comp
+
+  jwt --> val --> prin --> pdp --> filt
+  pdp --> recheck
+  pdp --> audit
+
+  classDef io fill:#eaf2fb,stroke:#146eb4,color:#16191f,stroke-width:1.4px;
+  classDef comp fill:#fff2e2,stroke:#ed7100,color:#16191f,stroke-width:1.4px;

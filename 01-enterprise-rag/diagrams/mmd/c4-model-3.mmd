@@ -1,0 +1,23 @@
+flowchart TB
+  inq[/User question + JWT/]:::io
+  subgraph rag[RAG Orchestrator]
+    guard[Tenant + permission resolver]:::comp
+    hybrid[Hybrid retriever<br/>BM25 + kNN]:::comp
+    rerank[Reranker<br/>cross-encoder]:::comp
+    ctx[Context builder<br/>token budget]:::comp
+    cite[Citation mapper]:::comp
+  end
+  oss[(OpenSearch Serverless)]:::store
+  ddb[(DynamoDB metadata)]:::store
+  model[Bedrock Claude]:::aws
+  out[/Answer + citations/]:::io
+
+  inq --> guard --> hybrid --> oss
+  hybrid --> rerank --> ctx --> model --> cite --> out
+  guard --> ddb
+  cite --> ddb
+
+  classDef io fill:#eaf2fb,stroke:#146eb4,color:#16191f,stroke-width:1.4px;
+  classDef comp fill:#fff2e2,stroke:#ed7100,color:#16191f,stroke-width:1.4px;
+  classDef store fill:#eef6e6,stroke:#1a7f37,color:#16191f,stroke-width:1.4px;
+  classDef aws fill:#fff2e2,stroke:#ed7100,color:#16191f,stroke-width:1.4px;

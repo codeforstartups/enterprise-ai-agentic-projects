@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant API as API Gateway
+  participant AC as AgentCore Runtime
+  participant DD as DynamoDB (ACL)
+  participant OS as Hybrid Search
+  participant RR as Reranker
+  participant M as Bedrock Claude
+  U->>API: POST /ask (question + JWT)
+  API->>API: Validate JWT (sig/iss/exp/aud)
+  API->>AC: Invoke with principal + tenant
+  AC->>DD: Resolve allowed doc scope
+  AC->>OS: BM25 + kNN query (tenant filter)
+  OS-->>AC: Candidate chunks
+  AC->>RR: Rerank top-N
+  RR-->>AC: Top-k passages
+  AC->>M: Prompt + grounded context
+  M-->>AC: Answer + source spans
+  AC-->>U: Answer + citations

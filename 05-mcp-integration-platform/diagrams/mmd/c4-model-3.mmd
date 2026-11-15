@@ -1,0 +1,14 @@
+flowchart TB
+  req[/Tool call/]:::io
+  disc[Tool discovery + schema validation]:::comp
+  pol[Policy check<br/>tool-level permission]:::comp
+  idem[Idempotency guard<br/>for writes]:::comp
+  appr[Approval gate<br/>for mutations]:::comp
+  cred[Credential resolver<br/>per-user OAuth]:::comp
+  prov[Provider call + retry/rate-limit]:::comp
+  aud[Audit writer]:::comp
+
+  req --> disc --> pol --> idem --> appr --> cred --> prov --> aud
+
+  classDef io fill:#eaf2fb,stroke:#146eb4,color:#16191f,stroke-width:1.4px;
+  classDef comp fill:#fff2e2,stroke:#ed7100,color:#16191f,stroke-width:1.4px;

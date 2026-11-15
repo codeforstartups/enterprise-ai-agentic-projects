@@ -1,0 +1,14 @@
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant AC as AgentCore
+  participant OS as Vector index (stale)
+  participant AZ as Cedar PDP
+  participant DD as ACL store
+  U->>AC: Ask about doc-123
+  AC->>OS: kNN returns doc-123 chunk
+  AC->>AZ: isAuthorized(user, doc-123)?
+  AZ->>DD: Current ACL (user lost access)
+  DD-->>AZ: Not allowed
+  AZ-->>AC: DENY
+  AC-->>U: Answer excludes doc-123 (index was stale, server enforced)

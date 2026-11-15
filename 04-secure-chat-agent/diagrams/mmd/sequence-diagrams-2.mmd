@@ -1,0 +1,10 @@
+sequenceDiagram
+  autonumber
+  participant U as Malicious user
+  participant GW as API GW
+  participant AZ as Cedar PDP
+  U->>GW: Request with body tenant_id = tenant-002
+  GW->>GW: Ignore body, derive tenant from JWT claim (tenant-001)
+  GW->>AZ: isAuthorized(principal=tenant-001, resource=tenant-002/*)
+  AZ-->>GW: DENY
+  GW-->>U: 403 Forbidden (audited)

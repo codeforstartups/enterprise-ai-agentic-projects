@@ -1,0 +1,17 @@
+flowchart TB
+  user([Enterprise user]):::person
+  sys[["MCP Integration Platform<br/>one agent, many systems"]]:::system
+  sf[Salesforce CRM]:::ext
+  snow[ServiceNow ITSM]:::ext
+  slack[Slack]:::ext
+  bedrock[Amazon Bedrock]:::ext
+
+  user -->|natural-language request| sys
+  sys -->|per-user OAuth| sf
+  sys -->|tickets| snow
+  sys -->|messages| slack
+  sys -->|reasoning| bedrock
+
+  classDef person fill:#eef0f2,stroke:#232f3e,color:#16191f,stroke-width:1.5px;
+  classDef system fill:#fff2e2,stroke:#ed7100,color:#16191f,stroke-width:2px;
+  classDef ext fill:#f4f6f8,stroke:#8a95a3,color:#16191f,stroke-width:1.2px;

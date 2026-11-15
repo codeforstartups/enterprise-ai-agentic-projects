@@ -1,0 +1,11 @@
+sequenceDiagram
+  autonumber
+  participant S as Supervisor
+  participant M as AgentCore Memory
+  participant A as Analyst
+  S->>M: Read shared context (session)
+  M-->>S: Prior findings + constraints
+  S->>A: Delegate with scoped context
+  A->>M: Write per-agent working memory
+  A-->>S: Result
+  S->>M: Append validated finding to shared memory

@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant GW as API GW (JWT)
+  participant AZ as Verified Permissions (Cedar)
+  participant AC as AgentCore
+  participant R as Retrieval
+  participant T as Tool
+  participant AUD as Audit log
+  U->>GW: POST /chat (JWT)
+  GW->>GW: Validate sig / iss / exp / aud (client_id)
+  GW->>AZ: Resolve roles + attributes + tenant
+  AZ-->>AC: Principal context (allow set)
+  AC->>R: Query with permission filters (pre-context)
+  R-->>AC: Only authorized docs
+  AC->>AZ: isAuthorized? (before sensitive tool)
+  AZ-->>AC: Allow / Deny
+  AC->>T: Execute only if Allow
+  AC->>AUD: Record access + denials
+  AC-->>U: Answer (no unauthorized data)

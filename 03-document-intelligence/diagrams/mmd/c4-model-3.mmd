@@ -1,0 +1,12 @@
+flowchart TB
+  msg[/SQS message/]:::io
+  idem[Idempotency + dedupe<br/>content hash]:::comp
+  ext[Extractor router<br/>OCR vs VLM]:::comp
+  conf[Confidence scorer]:::comp
+  ver[Versioner + lineage writer]:::comp
+  out[/Indexed + stored/]:::io
+
+  msg --> idem --> ext --> conf --> ver --> out
+
+  classDef io fill:#eaf2fb,stroke:#146eb4,color:#16191f,stroke-width:1.4px;
+  classDef comp fill:#fff2e2,stroke:#ed7100,color:#16191f,stroke-width:1.4px;

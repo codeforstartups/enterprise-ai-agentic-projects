@@ -1,0 +1,21 @@
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant S3 as S3 (raw)
+  participant EV as EventBridge/SQS
+  participant SF as Step Functions
+  participant TX as Textract/Bedrock
+  participant EM as Bedrock Embeddings
+  participant OS as OpenSearch Serverless
+  participant DD as DynamoDB
+  U->>S3: PUT document (tenant-scoped prefix)
+  S3->>EV: ObjectCreated event
+  EV->>SF: Start ingestion workflow
+  SF->>TX: Extract text + layout
+  TX-->>SF: Text + blocks
+  SF->>SF: Chunk (semantic, overlap)
+  SF->>EM: Embed chunks
+  EM-->>SF: Vectors
+  SF->>OS: Upsert vectors + keyword fields
+  SF->>DD: Write doc + chunk metadata (tenant_id, acl)
+  DD-->>U: Status = INDEXED

@@ -1,0 +1,5 @@
+region               = "ap-south-1"
+project_name          = "pinpole-docintel"
+environment           = "dev"
+confidence_threshold  = 0.85
+log_retention_days    = 30

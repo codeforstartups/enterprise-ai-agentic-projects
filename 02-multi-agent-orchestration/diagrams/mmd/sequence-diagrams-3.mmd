@@ -1,0 +1,15 @@
+sequenceDiagram
+  autonumber
+  participant SF as Step Functions
+  participant A as Analyst
+  participant DLQ as SQS DLQ
+  participant S as Supervisor
+  SF->>A: Analysis task (timeout 60s)
+  alt Task times out / errors
+    SF->>SF: Retry (exp backoff, max 3)
+    SF->>DLQ: Park after max retries
+    SF->>S: Compensate (mark degraded, continue w/o analyst)
+  else Success
+    A-->>SF: Result
+  end
+  SF-->>S: Aggregate available results

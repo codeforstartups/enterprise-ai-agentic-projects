@@ -1,0 +1,16 @@
+flowchart TB
+  inq[/Request/]:::io
+  plan[Planner<br/>decompose + route]:::comp
+  dele[Delegator<br/>handoff contracts]:::comp
+  agg[Aggregator<br/>schema validation]:::comp
+  comp[Compensator<br/>retry / rollback]:::comp
+  memc[Memory client]:::comp
+  out[/Executive report/]:::io
+
+  inq --> plan --> dele --> agg --> out
+  agg --> comp
+  plan --> memc
+  agg --> memc
+
+  classDef io fill:#eaf2fb,stroke:#146eb4,color:#16191f,stroke-width:1.4px;
+  classDef comp fill:#fff2e2,stroke:#ed7100,color:#16191f,stroke-width:1.4px;

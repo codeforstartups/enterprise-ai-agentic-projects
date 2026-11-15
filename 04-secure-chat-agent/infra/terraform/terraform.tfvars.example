@@ -1,0 +1,6 @@
+region       = "ap-south-1"
+project_name = "pinpole-securechat"
+environment  = "dev"
+groups       = ["FinanceAnalyst", "HRAdmin", "Engineering", "Admin"]
+cognito_callback_urls = ["http://localhost:3000/api/auth/callback"]
+log_retention_days    = 90

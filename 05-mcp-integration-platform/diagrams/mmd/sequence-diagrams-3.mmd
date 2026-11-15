@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  participant Ag as Agent
+  participant GW as Gateway
+  participant SF as Salesforce MCP
+  participant SN as ServiceNow MCP
+  participant SL as Slack MCP
+  Ag->>GW: "Stale opps + related tickets → draft email"
+  GW->>SF: Find opps (no update 14d)
+  SF-->>GW: Opportunity list
+  GW->>SN: Summarize related tickets
+  alt ServiceNow unavailable
+    SN-->>GW: 5xx
+    GW->>GW: Fallback: note "tickets unavailable", continue
+  else OK
+    SN-->>GW: Ticket summaries
+  end
+  GW->>SL: Draft follow-up (no send w/o approval)
+  SL-->>Ag: Draft ready

@@ -1,0 +1,42 @@
+flowchart TB
+  user([Employee]):::person
+
+  subgraph edge[Edge / App]
+    fe[Next.js Portal<br/>CloudFront + S3]:::fe
+    api[API Gateway HTTP API<br/>+ Lambda authorizer]:::aws
+  end
+
+  subgraph ingest[Ingestion plane]
+    s3[(S3 — raw documents)]:::store
+    ev[EventBridge + SQS]:::aws
+    sfn[Step Functions<br/>ingestion workflow]:::aws
+    tx[Textract / Bedrock<br/>extract + chunk]:::aws
+    emb[Bedrock Embeddings]:::aws
+  end
+
+  subgraph retrieve[Retrieval plane]
+    agent[AgentCore Runtime<br/>RAG orchestration]:::agent
+    oss[(OpenSearch Serverless<br/>vector + keyword)]:::store
+    ddb[(DynamoDB<br/>doc + chunk metadata)]:::store
+    model[Bedrock Claude]:::aws
+  end
+
+  cognito[Amazon Cognito]:::sec
+  cw[CloudWatch + AgentCore Obs.]:::aws
+
+  user --> fe --> api
+  api --> cognito
+  api --> agent
+  s3 --> ev --> sfn --> tx --> emb --> oss
+  sfn --> ddb
+  agent --> oss
+  agent --> ddb
+  agent --> model
+  agent -.-> cw
+
+  classDef person fill:#eef0f2,stroke:#232f3e,color:#16191f,stroke-width:1.5px;
+  classDef fe fill:#eaf2fb,stroke:#146eb4,color:#16191f,stroke-width:1.5px;
+  classDef aws fill:#fff2e2,stroke:#ed7100,color:#16191f,stroke-width:1.5px;
+  classDef agent fill:#f4ecff,stroke:#8c4fff,color:#16191f,stroke-width:1.5px;
+  classDef store fill:#eef6e6,stroke:#1a7f37,color:#16191f,stroke-width:1.5px;
+  classDef sec fill:#fdecec,stroke:#d13212,color:#16191f,stroke-width:1.5px;

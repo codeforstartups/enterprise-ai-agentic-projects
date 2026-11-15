@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant SF as Step Functions
+  participant S as Supervisor
+  participant R as Researcher
+  participant A as Analyst
+  participant C as Compliance
+  participant H as Human
+  participant Rep as Reporting
+  U->>SF: Start request
+  SF->>S: Plan + decompose
+  par Parallel delegation
+    S->>R: Research task
+    S->>A: Financial analysis
+    S->>C: Risk & policy check
+  end
+  R-->>S: Findings
+  A-->>S: Metrics
+  C-->>S: Compliance result
+  SF->>H: Approval gate (waitForTaskToken)
+  H-->>SF: Approved
+  SF->>Rep: Synthesize + validate schema
+  Rep-->>U: Executive report

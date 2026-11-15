@@ -1,0 +1,35 @@
+flowchart TB
+  user([User]):::person
+  api[API Gateway + Lambda]:::aws
+  sup{{Supervisor Agent<br/>AgentCore Runtime}}:::agent
+  sfn[Step Functions<br/>deterministic workflow]:::aws
+  subgraph specialists[Specialist agents · AgentCore Runtime]
+    r[Researcher]:::agent
+    a[Analyst]:::agent
+    c[Compliance]:::agent
+    rep[Reporting]:::agent
+  end
+  mem[(AgentCore Memory<br/>shared + per-agent)]:::store
+  state[(DynamoDB<br/>task + workflow state)]:::store
+  sqs[SQS delegation]:::aws
+  model[Bedrock Claude]:::aws
+  hitl[Human approval<br/>SNS / email]:::sec
+
+  user --> api --> sfn --> sup
+  sup --> sqs --> r
+  sqs --> a
+  sqs --> c
+  r --> rep
+  a --> rep
+  c --> rep
+  sup <--> mem
+  sup <--> state
+  sup --> model
+  sfn -->|waitForTaskToken| hitl
+  rep --> user
+
+  classDef person fill:#eef0f2,stroke:#232f3e,color:#16191f,stroke-width:1.5px;
+  classDef aws fill:#fff2e2,stroke:#ed7100,color:#16191f,stroke-width:1.5px;
+  classDef agent fill:#f4ecff,stroke:#8c4fff,color:#16191f,stroke-width:1.5px;
+  classDef store fill:#eef6e6,stroke:#1a7f37,color:#16191f,stroke-width:1.5px;
+  classDef sec fill:#fdecec,stroke:#d13212,color:#16191f,stroke-width:1.5px;

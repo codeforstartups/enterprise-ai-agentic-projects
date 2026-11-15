@@ -1,0 +1,17 @@
+sequenceDiagram
+  autonumber
+  participant W as Worker
+  participant CF as Confidence scorer
+  participant A2I as A2I review
+  participant R as Reviewer
+  participant I as Index
+  W->>CF: Score extraction
+  alt confidence < threshold
+    CF->>A2I: Create human loop
+    A2I->>R: Review task
+    R-->>A2I: Corrected values
+    A2I-->>W: Reviewed result
+  else confidence >= threshold
+    CF-->>W: Accept
+  end
+  W->>I: Embed + index (versioned)

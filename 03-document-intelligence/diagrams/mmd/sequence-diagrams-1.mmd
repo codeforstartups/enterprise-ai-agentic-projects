@@ -1,0 +1,22 @@
+sequenceDiagram
+  autonumber
+  participant D as Doc source
+  participant S3 as S3 landing
+  participant EB as EventBridge
+  participant Q as SQS
+  participant W as Worker (Lambda)
+  participant DD as DynamoDB
+  participant X as Textract/VLM
+  D->>S3: Upload document
+  S3->>EB: Object Created
+  EB->>Q: Enqueue (dedupe id = content hash)
+  Q->>W: Deliver
+  W->>DD: Check idempotency key
+  alt Already processed
+    DD-->>W: Skip (duplicate)
+  else New
+    W->>X: Extract
+    X-->>W: Fields + confidence
+    W->>DD: Write job + version + lineage
+  end
+  Note over Q,W: Failures exceed maxReceiveCount → DLQ

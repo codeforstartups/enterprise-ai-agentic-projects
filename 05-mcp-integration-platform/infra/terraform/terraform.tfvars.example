@@ -1,0 +1,8 @@
+region       = "ap-south-1"
+project_name = "pinpole-mcp"
+environment  = "dev"
+
+# Salesforce connected-app client id (secret stored in Secrets Manager)
+salesforce_oauth_client_id = "REPLACE_ME"
+
+log_retention_days = 90
