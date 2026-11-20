@@ -2,8 +2,27 @@ region       = "ap-south-1"
 project_name = "pinpole-rag"
 environment  = "dev"
 
+# ---- Models (verify availability: aws bedrock list-foundation-models --region <region>) ----
 embedding_model_id  = "amazon.titan-embed-text-v2:0"
-generation_model_id = "anthropic.claude-3-5-sonnet-20241022-v2:0"
+generation_model_id = "apac.anthropic.claude-sonnet-4-5-20250929-v1:0" # inference profile
+reranking_model_id  = "amazon.rerank-v1:0"
+parsing_model_id    = "anthropic.claude-3-5-sonnet-20241022-v2:0" # FM id for advanced parsing
+embedding_dimensions = 1024
 
+# ---- Knowledge Base chunking (IRREVERSIBLE after data-source creation) ----
+# FIXED_SIZE | SEMANTIC | HIERARCHICAL | NONE
+chunking_strategy              = "HIERARCHICAL"
+fixed_chunk_max_tokens         = 300
+fixed_chunk_overlap_percentage = 15
+enable_advanced_parsing        = true # recommended for policy PDFs with tables
+
+# ---- Ingestion scope ----
+s3_inclusion_prefixes = ["tenants/"]
+vector_index_name     = "enterprise-rag-index"
+
+# ---- Agent deploy hook (needs Docker buildx + AgentCore CLI). Leave false for infra-only. ----
+deploy_agent = false
+
+# ---- App ----
 cognito_callback_urls = ["http://localhost:3000/api/auth/callback"]
 log_retention_days    = 30

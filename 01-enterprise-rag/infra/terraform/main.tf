@@ -219,9 +219,9 @@ resource "aws_iam_role" "agent" {
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect = "Allow"
+      Effect    = "Allow"
       Principal = { Service = ["bedrock.amazonaws.com", "lambda.amazonaws.com"] }
-      Action = "sts:AssumeRole"
+      Action    = "sts:AssumeRole"
     }]
   })
 }
@@ -279,7 +279,17 @@ resource "aws_opensearchserverless_access_policy" "data" {
       { Resource = ["collection/${local.name}"], Permission = ["aoss:*"], ResourceType = "collection" },
       { Resource = ["index/${local.name}/*"], Permission = ["aoss:*"], ResourceType = "index" }
     ]
-    Principal = [aws_iam_role.agent.arn]
+    # Principals that touch the collection:
+    #  - agent        : legacy ingestion/API Lambda role
+    #  - kb           : Bedrock Knowledge Base service role (reads/writes vectors)
+    #  - agentcore    : AgentCore Runtime execution role (queries at retrieval time)
+    #  - caller       : identity running Terraform (bootstraps the vector index)
+    Principal = [
+      aws_iam_role.agent.arn,
+      aws_iam_role.kb.arn,
+      aws_iam_role.agentcore.arn,
+      data.aws_caller_identity.current.arn,
+    ]
   }])
 }
 
@@ -290,18 +300,4 @@ resource "aws_cloudwatch_log_group" "app" {
   kms_key_id        = aws_kms_key.main.arn
 }
 
-# ---------- AgentCore wiring (provider gap) ----------
-# AGENTCORE: Bedrock AgentCore Runtime has no first-class AWS Terraform
-# resource yet. Provision the agent via the AgentCore starter toolkit / CDK
-# using the role + collection + table created above. This hook documents the
-# handoff and can run the CLI in CI.
-resource "null_resource" "agentcore_runtime" {
-  triggers = {
-    role_arn   = aws_iam_role.agent.arn
-    collection = aws_opensearchserverless_collection.vectors.arn
-    table      = aws_dynamodb_table.metadata.arn
-  }
-  # provisioner "local-exec" {
-  #   command = "agentcore launch --role ${aws_iam_role.agent.arn} --name ${local.name}"
-  # }
-}
+# AgentCore Runtime wiring lives in agentcore.tf

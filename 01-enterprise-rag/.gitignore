@@ -1,0 +1,25 @@
+# Real source documents — never commit customer PDFs
+documents/tenants/**/*.pdf
+documents/tenants/**/*.doc
+documents/tenants/**/*.docx
+documents/tenants/**/*.xls
+documents/tenants/**/*.xlsx
+!documents/tenants/**/.gitkeep
+
+# Secrets / env
+**/.env
+**/.env.local
+!**/.env.example
+!**/.env.local.example
+
+# Terraform
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/.terraform.lock.hcl
+infra/terraform/terraform.tfvars
+
+# Python
+**/__pycache__/
+**/.venv/
+*.pyc
