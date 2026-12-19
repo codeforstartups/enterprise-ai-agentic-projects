@@ -1,0 +1,31 @@
+﻿{
+  "manifest_version": 3,
+  "name": "Vani Bridge",
+  "version": "0.3.3",
+  "description": "Lets the Vani desktop app (on this PC only) operate this Chrome for you.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoTHRWIgkwHpfX+KspWyyYs5j4Hdi3oT5LsVZjTfXFqDFa/aLevb1AI/b42KJgUThVPZL786zYXVy/jlfJpgZFBKXXEN6BoFxDeKJw+M0yjb3EE2vNUrwxHIMYntO2Zsu0L8h8zZ2CevV9s9WTKCrIBpKvdN5W7avJcr8wzfobOgFclwGsqsoVcROiKYI70MjIPP8w/xSKkSEh6JO1KU09SIwyszoq6+xyfNEJVn+rjgIHjKz0myspwhBdZo9mcJRWFN9YrpFoZWxLQetIqSWhCb8NCU2DheGcg5hHVlfcvjaeby2x/cCvoUvn2MHsIhJ1qawf03kk7uGlNxJcRD4FwIDAQAB",
+  "permissions": [
+    "debugger",
+    "tabs",
+    "tabGroups",
+    "alarms",
+    "identity",
+    "identity.email",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_title": "Vani Bridge",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png"
+    }
+  }
+}

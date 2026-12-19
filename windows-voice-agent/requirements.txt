@@ -1,0 +1,24 @@
+playwright
+PySide6
+keyboard
+pywin32
+numpy
+sounddevice
+faster-whisper
+nvidia-cublas-cu12
+nvidia-cudnn-cu12==9.*
+openai
+langfuse
+websockets
+requests
+python-dotenv
+# Windows apps and Windows itself (accessibility tree, volume, speakers)
+uiautomation
+comtypes
+pycaw
+psutil
+# Vani's eyes, only when asked ("look at me")
+opencv-python-headless
+pinecone>=11
+# job harness (LangGraph graph per job)
+langgraph>=1.0

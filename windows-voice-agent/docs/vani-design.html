@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Vani is designed</title>
+<meta name="claude:search" content="Architecture and build guide for Vani, a voice assistant that controls Windows: Gemini Live for talking, GPT-6.3 Astra for decisions and vision, Windows UI Automation for apps, Chrome via an extension, caching in local files, Firestore and Pinecone, cost guard, Google sign-in, and how the Python app is packaged into a Windows installer. Written as chapters for a walkthrough video.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1714);--ink:light-dark(#13201c,#e8efe9);--soft:light-dark(#4b5b55,#a9b8b1);--line:light-dark(#d8e2dd,#2a3933);--band:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--card:light-dark(#f4f8f5,#16211d);--code:light-dark(#eef3f0,#1b2823)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+code{font:13.5px "JetBrains Mono",ui-monospace,monospace;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);padding:14px 16px;border-radius:6px;font:13px/1.55 "JetBrains Mono",ui-monospace,monospace;margin:12px 0}
+pre code{background:none;padding:0}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.12;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:700}
+h2{font-size:clamp(23px,3vw,31px);margin-bottom:12px}
+h3{font-size:18px;margin-bottom:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--band);color:#fff;padding:40px 0 34px}
+header p{color:var(--lime);max-width:70ch;font-size:17px;margin:14px 0 0}
+.hero{display:grid;gap:26px}
+figure{margin:18px 0 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:14px;color:var(--soft);margin-top:8px}
+header figcaption{color:#cfe6dc}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:rgba(255,255,255,.18);border-top:1px solid rgba(255,255,255,.25)}
+.facts div{background:var(--band);padding:14px 4px 4px}
+.facts b{display:block;font:700 25px "Inter Tight",sans-serif;color:#fff}
+.facts span{font-size:14px;color:#cfe6dc}
+nav{position:static;background:var(--bg);border-bottom:1px solid var(--line)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:2}}
+nav .wrap{display:flex;gap:16px;white-space:nowrap;overflow-x:auto;padding-block:12px}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:500}
+nav a:hover,nav a:focus-visible{color:var(--coral)}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+section > p,section li{max-width:74ch}
+.ch{font:600 13px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--coral);margin-bottom:6px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:start;background:var(--card);padding:12px 14px;border-radius:6px;max-width:none}
+.steps li::before{counter-increment:s;content:counter(s);font:700 20px "Inter Tight";color:#00463c;background:var(--lime);border-radius:50%;width:34px;height:34px;display:grid;place-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;margin-top:14px}
+.grid > div{background:var(--card);padding:16px;border-radius:6px}
+.grid p{margin:4px 0 0;font-size:15px;color:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:10px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--soft)}
+.ok{color:#0a7a55;font-weight:600}:root[data-theme=dark] .ok{color:#6fd6a8}
+.warn{color:var(--coral);font-weight:600}
+.lesson{border-left:4px solid var(--coral);background:var(--card);padding:12px 16px;border-radius:0 6px 6px 0;margin:16px 0;max-width:80ch}
+.note{font-size:13px;color:var(--soft)}
+footer{padding:28px 0 40px;color:var(--soft);font-size:14px}
+svg text{font-family:Inter,sans-serif}
+.dg rect{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.dg .hot{stroke:var(--coral);stroke-width:2.2}
+.dg .t{fill:var(--ink);font-size:13px;font-weight:600}
+.dg .s{fill:var(--soft);font-size:12px}
+.dg line,.dg path{stroke:var(--soft);stroke-width:1.5;fill:none}
+.dg .lab{fill:var(--soft);font-size:11.5px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="wrap hero">
+  <div>
+   <h1>Vani: a voice assistant that runs your Windows PC</h1>
+   <p>How it is built, chapter by chapter, so you can build one yourself. Gemini Live does the talking. GPT-6.3 Astra makes every decision and does the seeing. Windows apps are read through their accessibility tree, not screenshots. What Vani learns is cached in three layers so she never pays twice to explore the same app. And the whole Python app installs like any normal Windows program.</p>
+  </div>
+  <figure>
+   <svg viewBox="0 0 1200 500" role="img" aria-label="Architecture: microphone, on-PC wake word, Gemini Live conversation, dispatcher and guardrail, agent threads deciding with GPT-6.3 Astra, acting on Chrome, Windows apps, terminal, Windows itself and camera; memory in local files, Firestore and Pinecone; a cost guard and Langfuse watch everything." font-size="13">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e6f5c8"/></marker>
+    <marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff6f59"/></marker></defs>
+    <g fill="none" stroke="#e6f5c8" stroke-width="1.6">
+     <rect x="10" y="40" width="150" height="70" rx="6"/>
+     <rect x="200" y="30" width="190" height="90" rx="6"/>
+     <rect x="440" y="20" width="250" height="110" rx="6" stroke="#ff6f59" stroke-width="2.2"/>
+     <rect x="440" y="190" width="250" height="90" rx="6"/>
+     <rect x="760" y="150" width="210" height="190" rx="6" stroke="#ff6f59" stroke-width="2.2"/>
+     <rect x="1010" y="20" width="180" height="56" rx="6"/>
+     <rect x="1010" y="90" width="180" height="56" rx="6"/>
+     <rect x="1010" y="160" width="180" height="56" rx="6"/>
+     <rect x="1010" y="230" width="180" height="56" rx="6"/>
+     <rect x="1010" y="300" width="180" height="56" rx="6"/>
+     <rect x="1010" y="370" width="180" height="56" rx="6"/>
+     <rect x="440" y="330" width="250" height="100" rx="6"/>
+     <rect x="200" y="440" width="490" height="50" rx="6" stroke-dasharray="5 4"/>
+     <rect x="10" y="170" width="150" height="80" rx="6"/>
+     <rect x="10" y="300" width="150" height="80" rx="6" stroke="#ff6f59"/>
+    </g>
+    <g fill="#ffffff" text-anchor="middle">
+     <text x="85" y="70" font-weight="600">Microphone</text><text x="85" y="90" fill="#cfe6dc">always on</text>
+     <text x="295" y="62" font-weight="600">Wake word on PC</text><text x="295" y="82" fill="#cfe6dc">voice detector + Whisper</text><text x="295" y="100" fill="#cfe6dc">free, nothing sent</text>
+     <text x="565" y="50" font-weight="600">Gemini Live: the voice</text><text x="565" y="70" fill="#cfe6dc">hears, speaks, Hindi + English</text><text x="565" y="90" fill="#cfe6dc">tools: start / update / stop job, look</text><text x="565" y="110" fill="#cfe6dc">memory capped at ~24k tokens</text>
+     <text x="565" y="220" font-weight="600">Dispatcher + guardrail</text><text x="565" y="240" fill="#cfe6dc">job only if he really said it</text><text x="565" y="260" fill="#cfe6dc">one thread per job</text>
+     <text x="865" y="180" font-weight="600">Agent per job</text><text x="865" y="202" fill="#cfe6dc">GPT-6.3 Astra decides</text><text x="865" y="222" fill="#cfe6dc">(Responses API)</text><text x="865" y="246" fill="#cfe6dc">read state → one action</text><text x="865" y="266" fill="#cfe6dc">→ check → repeat</text><text x="865" y="294" fill="#cfe6dc">recalls app memory</text><text x="865" y="314" fill="#cfe6dc">safety + money checks</text>
+     <text x="1100" y="44" font-weight="600">Chrome</text><text x="1100" y="63" fill="#cfe6dc">Vani Bridge extension</text>
+     <text x="1100" y="114" font-weight="600">Windows apps</text><text x="1100" y="133" fill="#cfe6dc">UI Automation tree</text>
+     <text x="1100" y="184" font-weight="600">Terminal</text><text x="1100" y="203" fill="#cfe6dc">visible PowerShell</text>
+     <text x="1100" y="254" font-weight="600">Windows itself</text><text x="1100" y="273" fill="#cfe6dc">sound, tray, mouse, alerts</text>
+     <text x="1100" y="324" font-weight="600">Files</text><text x="1100" y="343" fill="#cfe6dc">find, Open/Save dialogs</text>
+     <text x="1100" y="394" font-weight="600">Eyes</text><text x="1100" y="413" fill="#cfe6dc">1 picture → Astra</text>
+     <text x="565" y="360" font-weight="600">Memory (cache) in 3 layers</text><text x="565" y="382" fill="#cfe6dc">local files: instant</text><text x="565" y="400" fill="#cfe6dc">Firestore: your own copy</text><text x="565" y="418" fill="#cfe6dc">Pinecone: search by meaning</text>
+     <text x="445" y="470" font-weight="600">Langfuse traces · cost.csv · plain-words activity diary</text>
+     <text x="85" y="202" font-weight="600">Supervisor</text><text x="85" y="222" fill="#cfe6dc">restarts in 3 s</text>
+     <text x="85" y="332" font-weight="600">Cost guard</text><text x="85" y="352" fill="#cfe6dc">$3 a day · $1 an hour</text>
+    </g>
+    <g stroke="#e6f5c8" stroke-width="1.6" fill="none" marker-end="url(#a)">
+     <line x1="160" y1="75" x2="196" y2="75"/>
+     <line x1="390" y1="75" x2="436" y2="75"/>
+     <line x1="565" y1="130" x2="565" y2="186"/>
+     <line x1="690" y1="235" x2="756" y2="235"/>
+     <line x1="970" y1="190" x2="1006" y2="50"/><line x1="970" y1="205" x2="1006" y2="118"/><line x1="970" y1="225" x2="1006" y2="188"/><line x1="970" y1="250" x2="1006" y2="258"/><line x1="970" y1="280" x2="1006" y2="326"/><line x1="970" y1="310" x2="1006" y2="396"/>
+     <line x1="760" y1="300" x2="694" y2="370"/>
+     <line x1="85" y1="170" x2="85" y2="114"/>
+    </g>
+    <path d="M760 168 C 730 140, 730 100, 694 90" fill="none" stroke="#ff6f59" stroke-width="1.8" marker-end="url(#c)"/>
+    <g fill="#e6f5c8" font-size="12" text-anchor="middle">
+     <text x="178" y="64">sound</text><text x="413" y="64">"Vani"</text><text x="612" y="162">start_task</text><text x="723" y="226">job</text><text x="722" y="128" fill="#ff6f59">"job done"</text>
+    </g>
+   </svg>
+   <figcaption>Two brains with separate jobs: Gemini talks and never waits; Astra decides, one action at a time, in background threads. Everything learned is cached in three layers.</figcaption>
+  </figure>
+  <div class="facts">
+   <div><b>$0</b><span>while asleep (wake word on the PC)</span></div>
+   <div><b>~$0.002</b><span>per voice turn, measured</span></div>
+   <div><b>2–6 s</b><span>per Astra decision step</span></div>
+   <div><b>170</b><span>installed apps she can open</span></div>
+   <div><b>0</b><span>screenshots to drive apps (Filmora excepted)</span></div>
+  </div>
+ </div>
+</header>
+
+<nav aria-label="Chapters"><div class="wrap scroll">
+ <a href="#c1">1 Big picture</a><a href="#c2">2 A request, step by step</a><a href="#c3">3 Two brains</a><a href="#c4">4 Opening and working apps</a><a href="#c5">5 Caching and memory</a><a href="#c6">6 Eyes</a><a href="#c7">7 Cost guard</a><a href="#c8">8 Accounts</a><a href="#c9">9 Safety</a><a href="#c10">10 Build and package</a><a href="#c11">11 Testing</a><a href="#c12">12 Limits and next</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="c1">
+ <div class="ch">Chapter 1</div>
+ <h2>The big picture</h2>
+ <p>Vani is a Python program that sits in the Windows tray and starts with Windows. It has three kinds of parts:</p>
+ <div class="grid">
+  <div><h3>Ears and voice</h3><p>A free on-PC wake word (Whisper on the GPU), then one live Gemini voice conversation while she is awake. She answers out loud immediately and never blocks on work.</p></div>
+  <div><h3>Hands</h3><p>Background agents, one per job, that act on Chrome, any Windows app, the terminal and Windows itself. GPT-6.3 Astra chooses each action.</p></div>
+  <div><h3>Memory and control</h3><p>A three-layer cache of what worked (local, Firestore, Pinecone), a money guard, a supervisor that restarts her, and traces in Langfuse.</p></div>
+ </div>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>File</th><th>What it does</th></tr></thead>
+  <tbody>
+   <tr><td><code>vani/app.py</code></td><td>Tray app, wake word handling, dispatcher, guardrail, job threads</td></tr>
+   <tr><td><code>vani/conversation.py</code></td><td>The Gemini Live WebSocket session: audio in and out, tools, cost per turn</td></tr>
+   <tr><td><code>vani/agent.py</code></td><td>The decision loop and all tools; Astra via the Responses API</td></tr>
+   <tr><td><code>vani/everyday_chrome.py</code></td><td>Talks to the Chrome extension (the Vani Bridge)</td></tr>
+   <tr><td><code>vani/desktop.py</code></td><td>Windows apps through UI Automation; popups, file dialogs, Filmora's log</td></tr>
+   <tr><td><code>vani/system.py</code></td><td>Volume, speakers, brightness, tray icons, mouse, Wi-Fi, alert watcher</td></tr>
+   <tr><td><code>vani/eyes.py</code>, <code>filmora_eyes.py</code></td><td>Camera look, and Filmora-window look, both read by Astra</td></tr>
+   <tr><td><code>vani/app_memory.py</code>, <code>cloud.py</code>, <code>vector_memory.py</code></td><td>The three memory layers: local JSON, Firestore, Pinecone</td></tr>
+   <tr><td><code>vani/usage.py</code></td><td>Prices every call, writes cost.csv and Langfuse, enforces the budget</td></tr>
+   <tr><td><code>vani/auth.py</code></td><td>Sign in with Google (OAuth for desktop apps) into Firebase</td></tr>
+   <tr><td><code>vani/supervisor.py</code></td><td>Keeps Vani running; only "Quit Vani" stops her</td></tr>
+   <tr><td><code>installer/</code></td><td>Inno Setup script and setup.cmd that build <code>VaniSetup.exe</code></td></tr>
+  </tbody>
+ </table></div>
+</section>
+
+<section id="c2">
+ <div class="ch">Chapter 2</div>
+ <h2>A request, step by step</h2>
+ <ol class="steps">
+  <li><div><h3>Asleep, listening for free</h3>A voice detector cuts speech into sentences and Whisper (faster-whisper, CUDA) checks each for "Vani". Nothing leaves the PC and nothing is logged.</div></li>
+  <li><div><h3>Wake: one live conversation opens</h3>A WebSocket to Gemini Live (<code>gemini-4-live</code>). Microphone audio streams in only while someone speaks; her voice streams back. She stays awake until "that's all" or 15 quiet minutes.</div></li>
+  <li><div><h3>Intent becomes a job</h3>For an action the model calls <code>start_task</code> with an English instruction plus the user's exact words. The guardrail checks those words were in the transcript, so TV, room talk or another assistant can't start jobs; the same job twice within 20 s is merged.</div></li>
+  <li><div><h3>An agent works it</h3>Each job is a thread with its own agent. Every step: read the current state (page elements, or the app's accessibility tree), ask Astra for one action, do it, check the result. Several jobs run at once; the user can correct one with <code>update_task</code>.</div></li>
+  <li><div><h3>Done only when done</h3>The result goes back as "[task N finished]", and only then does she say it is done, in one sentence. The plain-words diary records what was asked and what happened.</div></li>
+ </ol>
+</section>
+
+<section id="c3">
+ <div class="ch">Chapter 3</div>
+ <h2>Two brains: Gemini talks, Astra decides</h2>
+ <p>Talking needs speed; deciding needs judgement. So they are separate models with separate jobs.</p>
+ <div class="grid">
+  <div><h3>Gemini Live: communication</h3><p>Native voice, interruptions, Hindi and English. It only decides <em>whether</em> to start, update or stop a job, and phrases answers. Its remembered context is capped (compress at 24k tokens down to 10k) because Live re-bills its whole memory on every turn.</p></div>
+  <div><h3>GPT-6.3 Astra: decisions</h3><p>Every action in every job, which app to open, and reading pictures. Called through OpenAI's <strong>Responses API</strong> with <code>reasoning: low</code>: Chat Completions refuses tools when reasoning is on. A small adapter converts the chat history and tool list to Responses items.</p></div>
+  <div><h3>Fallback</h3><p>If Astra fails, the step goes to Gemini 3.8 Flash, so a job keeps going. Set <code>VANI_DECIDER=gemini</code> to switch the default.</p></div>
+ </div>
+ <pre><code>r = client.responses.create(model="gpt-6.3-astra", instructions=SYSTEM_PROMPT,
+        input=items, tools=TOOLS, reasoning={"effort": "low"}, store=False)
+# function_call items become tool calls; tool results go back as function_call_output</code></pre>
+</section>
+
+<section id="c4">
+ <div class="ch">Chapter 4</div>
+ <h2>How Vani opens and works any app</h2>
+ <p><strong>The key idea:</strong> every Windows app publishes an <strong>accessibility tree</strong> (Microsoft <strong>UI Automation</strong>, "UIA"), the same structure screen readers use. It is the desktop equivalent of a web page's DOM: windows contain panes, which contain buttons, menus, tabs, edit boxes and tree items, each with a name, a type and patterns it supports (Invoke to press, Value to type, Toggle, Select, Expand). Vani reads that tree with the Python <code>uiautomation</code> package and turns it into numbered elements the model can act on. No screenshots, so it is fast and cheap.</p>
+ <figure>
+  <svg class="dg" viewBox="0 0 1100 230" role="img" aria-label="Opening an app: name, alias table, already open window, Start menu shortcut or Store app, then read the UI Automation tree into numbered elements, act through a pattern, and read again.">
+   <defs><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4b5b55"/></marker></defs>
+   <rect x="10" y="30" width="170" height="70" rx="6"/><text class="t" x="95" y="60" text-anchor="middle">"open Claude"</text><text class="s" x="95" y="80" text-anchor="middle">app name heard</text>
+   <rect x="220" y="30" width="190" height="70" rx="6"/><text class="t" x="315" y="58" text-anchor="middle">Aliases</text><text class="s" x="315" y="78" text-anchor="middle">"cloud" → Claude, "word" → Word</text>
+   <rect x="450" y="10" width="200" height="50" rx="6"/><text class="t" x="550" y="40" text-anchor="middle">Already open? → focus</text>
+   <rect x="450" y="70" width="200" height="50" rx="6"/><text class="t" x="550" y="100" text-anchor="middle">Start-menu shortcut (.lnk)</text>
+   <rect x="450" y="130" width="200" height="50" rx="6"/><text class="t" x="550" y="160" text-anchor="middle">Store app: shell:AppsFolder</text>
+   <rect x="700" y="40" width="180" height="110" rx="6" class="hot"/><text class="t" x="790" y="70" text-anchor="middle">Read UIA tree</text><text class="s" x="790" y="92" text-anchor="middle">[3] Button 'Send'</text><text class="s" x="790" y="110" text-anchor="middle">[4] Edit 'Prompt'</text><text class="s" x="790" y="128" text-anchor="middle">[7] TreeItem 'PLAN.md'</text>
+   <rect x="920" y="40" width="170" height="110" rx="6"/><text class="t" x="1005" y="70" text-anchor="middle">Act</text><text class="s" x="1005" y="92" text-anchor="middle">Invoke / Value / Select</text><text class="s" x="1005" y="110" text-anchor="middle">or keys, then</text><text class="s" x="1005" y="128" text-anchor="middle">read again to check</text>
+   <line x1="180" y1="65" x2="216" y2="65" marker-end="url(#g)"/><line x1="410" y1="60" x2="446" y2="38" marker-end="url(#g)"/><line x1="410" y1="65" x2="446" y2="95" marker-end="url(#g)"/><line x1="410" y1="72" x2="446" y2="152" marker-end="url(#g)"/>
+   <line x1="650" y1="35" x2="696" y2="80" marker-end="url(#g)"/><line x1="650" y1="95" x2="696" y2="95" marker-end="url(#g)"/><line x1="650" y1="155" x2="696" y2="115" marker-end="url(#g)"/><line x1="880" y1="95" x2="916" y2="95" marker-end="url(#g)"/>
+   <text class="lab" x="550" y="210" text-anchor="middle">170 apps are found from Get-StartApps; a window is matched by its process (claude.exe), never by a browser tab's title</text>
+  </svg>
+  <figcaption>Opening an app, then working it the same way as a web page: read the tree, act on a numbered element, read again.</figcaption>
+ </figure>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>App</th><th>What Vani reads</th><th>How she acts</th></tr></thead>
+  <tbody>
+   <tr><td>Chrome</td><td>Page elements, text, states, via the Vani Bridge extension (DevTools-level access in the user's own logged-in Chrome)</td><td>Click, type, tabs, groups, page programs; opens Chrome itself if it is closed</td></tr>
+   <tr><td>Claude desktop</td><td>Edit 'Prompt', Button 'Send', RadioButton 'Code', session buttons</td><td>Paste research copied from Chrome into the Prompt, add an instruction; sends only if asked</td></tr>
+   <tr><td>VS Code</td><td>Explorer tree, tabs, editor text, terminal</td><td><code>code &lt;folder&gt;</code>, Ctrl+P to open a file, command palette, Ctrl+` terminal</td></tr>
+   <tr><td>Notepad, Explorer, Settings, Office</td><td>Standard controls: fully readable</td><td>Click and type by element; text is read back to verify</td></tr>
+   <tr><td>Terminal</td><td>The output of each command</td><td>A visible "Vani terminal" PowerShell; risky commands need a spoken yes</td></tr>
+   <tr><td>Filmora (Wondershare)</td><td>Nothing: it switches its accessibility tree off. Vani reads its log file instead, which records every command it runs</td><td>Keyboard shortcuts (Ctrl+N, Ctrl+I…), its normal Open dialog, and for the timeline one picture of the Filmora window read by Astra, then a human-like drag</td></tr>
+   <tr><td>Windows itself</td><td>Core Audio devices, tray icons (the taskbar's own tree), new message boxes and notifications</td><td>Volume, speaker choice, brightness (WMI), media keys, mouse, lock</td></tr>
+  </tbody>
+ </table></div>
+ <div class="lesson"><strong>Lessons learned.</strong> Popups (update offers) are separate "owned" windows: find them with <code>GetAncestor(…, GA_ROOTOWNER)</code> and close them like their X. File dialogs (<code>#32770</code>) can be found anywhere and their "File name" box filled with a full path. Qt apps only accept a drag that looks human: press, move past the drag threshold, glide in small steps, hover, release.</div>
+</section>
+
+<section id="c5">
+ <div class="ch">Chapter 5</div>
+ <h2>Caching: never pay twice to learn the same thing</h2>
+ <div class="lesson"><strong>The rule: cache first.</strong> Before any model call, network call or app exploration, ask "have we learned this already?" Every token not sent is money and seconds saved. Cache what is slow to learn and changes rarely; re-read what changes every second (the screen itself).</div>
+ <p>Exploring an app costs tokens and seconds. So when a task works, Vani keeps the steps that worked, by element <em>name</em> ("click Edit 'Prompt'", "keys ctrl+v"), never by number (numbers change) and never the text typed. Next time she opens that app, the steps come back with the app's state, and the second run is much faster (Notepad: 10 s, then 4 s).</p>
+ <figure>
+  <svg class="dg" viewBox="0 0 1100 200" role="img" aria-label="Three cache layers: local JSON read first in under a millisecond; Firestore as the user's own cloud copy synced in the background; Pinecone searched by meaning only when nothing local matches.">
+   <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4b5b55"/></marker></defs>
+   <rect x="10" y="50" width="170" height="80" rx="6"/><text class="t" x="95" y="84" text-anchor="middle">Task worked</text><text class="s" x="95" y="104" text-anchor="middle">steps by element name</text>
+   <rect x="240" y="10" width="260" height="70" rx="6" class="hot"/><text class="t" x="370" y="38" text-anchor="middle">1. Local file (app_memory.json)</text><text class="s" x="370" y="60" text-anchor="middle">read first: under 1 ms, no network</text>
+   <rect x="240" y="95" width="260" height="70" rx="6"/><text class="t" x="370" y="123" text-anchor="middle">2. Firestore users/{uid}/…</text><text class="s" x="370" y="145" text-anchor="middle">your own copy, follows you to a new PC</text>
+   <rect x="560" y="50" width="270" height="80" rx="6"/><text class="t" x="695" y="80" text-anchor="middle">3. Pinecone "vani-memory"</text><text class="s" x="695" y="100" text-anchor="middle">one namespace per app, searched by meaning</text><text class="s" x="695" y="118" text-anchor="middle">only when nothing local matches (~1.3 s)</text>
+   <rect x="890" y="50" width="200" height="80" rx="6"/><text class="t" x="990" y="84" text-anchor="middle">Next time</text><text class="s" x="990" y="104" text-anchor="middle">steps given to Astra</text>
+   <line x1="180" y1="80" x2="236" y2="48" marker-end="url(#h)"/><line x1="180" y1="100" x2="236" y2="128" marker-end="url(#h)"/><line x1="500" y1="45" x2="556" y2="80" marker-end="url(#h)"/><line x1="830" y1="90" x2="886" y2="90" marker-end="url(#h)"/>
+   <text class="lab" x="550" y="192" text-anchor="middle">writes go to all three in the background; reads go local first and only fall back to the network</text>
+  </svg>
+  <figcaption>Fast local cache first, the cloud for keeping and sharing, vector search for "a similar task, worded differently".</figcaption>
+ </figure>
+ <div class="grid">
+  <div><h3>Local (cache)</h3><p>JSON in <code>%LOCALAPPDATA%\Vani</code>: app memory (8 tasks per app), learned page programs, cost.csv, the diary. An exact lookup by app name needs no database and no network.</p></div>
+  <div><h3>Firestore (personal memory)</h3><p>Plain REST, no SDK. Each user writes only <code>users/{uid}</code> (rules in <code>firebase/firestore.rules</code>). At start-up, cloud entries are merged into the local file, so a new PC already knows your apps. Diary lines are batched every 30 s.</p></div>
+  <div><h3>Pinecone (global app index)</h3><p>Index <code>vani-memory</code> with Pinecone's built-in embedding model (llama-text-embed-v2), so no separate embedding key. Record text "app: task", with the steps. "Drop my clip into the editing track" finds "put the video on the timeline" (score 0.51).</p></div>
+  <div><h3>Also cached</h3><p>The installed-apps list (once per run), the Gemini Live system prompt kept stable (so the provider's prompt cache helps), page programs per site, Filmora's command names. Never cached: what is on screen now.</p></div>
+ </div>
+ <h3 style="margin-top:22px">Every cache in Vani</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>What</th><th>Kept where</th><th>Key</th><th>Saves</th><th>Refreshed when</th></tr></thead>
+  <tbody>
+   <tr><td>Steps that worked in an app</td><td>app_memory.json → Firestore → Pinecone</td><td>app name + task</td><td>Exploring the app again: tokens and seconds on every repeat task</td><td>A newer success replaces it; 8 kept per app</td></tr>
+   <tr><td>Similar tasks, other wording</td><td>Pinecone, one namespace per app</td><td>meaning of "app: task"</td><td>Re-learning a task just because it was phrased differently</td><td>Each new success is added</td></tr>
+   <tr><td>Page programs (learned scripts for a site)</td><td>%LOCALAPPDATA%\Vani\skills</td><td>site</td><td>Dozens of decision steps on sites like games or dashboards</td><td>Saved only when they reached their goal</td></tr>
+   <tr><td>Installed apps list</td><td>memory, once per run</td><td>app name</td><td>A slow PowerShell call on every app open</td><td>Next start</td></tr>
+   <tr><td>Which sites the user means</td><td>the user's own Chrome history, matched locally</td><td>words of the request</td><td>A web search to find "my dashboard"</td><td>Live</td></tr>
+   <tr><td>Firebase sign-in</td><td>firebase_auth.json</td><td>refresh token</td><td>Signing in again every start</td><td>Token refresh, hourly</td></tr>
+   <tr><td>Model prompt prefix</td><td>the provider's prompt cache</td><td>identical system prompt</td><td>Re-processing the long instructions every step (cheaper cached input)</td><td>When the prompt text changes, so keep it stable</td></tr>
+   <tr><td>Voice conversation memory</td><td>Gemini Live, capped at ~24k tokens</td><td>session</td><td>Repeating context, without letting it grow into the $15 problem</td><td>Oldest part dropped; reset above 40k</td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">Next caching steps: keep each app's UI Automation layout (window and control names, not their live contents) per app version so the first step in a known app skips the tree walk; and keep the camera warm for a few seconds between looks.</p>
+</section>
+
+<section id="c6">
+ <div class="ch">Chapter 6</div>
+ <h2>Eyes: one picture, read by Astra</h2>
+ <p>"Look at me", "what am I holding", "what did the dice show": Gemini calls <code>look</code>; Vani opens the camera, takes <strong>one</strong> picture, sends it to GPT-6.3 Astra at low detail, and only Astra's one-to-three-sentence answer goes back to the conversation. About $0.002 a look. Pictures are never saved and never sent to Gemini.</p>
+ <div class="lesson"><strong>The $15 lesson.</strong> The first design streamed a picture a second into Gemini Live. Every picture stayed in the conversation's memory, and Live bills its whole memory again on every turn: turns went from $0.002 to $0.40, and 30 minutes cost $15. The fix was architectural, not a tweak: pictures go to the decider once, and the voice model only ever gets words.</div>
+</section>
+
+<section id="c7">
+ <div class="ch">Chapter 7</div>
+ <h2>The cost guard</h2>
+ <p>Every paid call is priced and written to <code>cost.csv</code> and Langfuse: each Gemini voice turn (tokens by kind: audio, text, picture), each Astra decision step, each look. Hard limits in code are checked before every wake, every job step and every look:</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Limit</th><th>Default</th><th>What happens</th></tr></thead>
+  <tbody>
+   <tr><td>Per day (<code>VANI_DAILY_BUDGET</code>)</td><td>$3</td><td>Conversation closes, jobs stop, she won't wake until tomorrow; screen says why</td></tr>
+   <tr><td>Per hour (<code>VANI_HOURLY_BUDGET</code>)</td><td>$1</td><td>Same, for any rolling hour</td></tr>
+   <tr><td>Voice memory (<code>VANI_LIVE_HARD_TOKENS</code>)</td><td>40k tokens</td><td>A turn that re-sends more is followed by a fresh conversation with no memory</td></tr>
+   <tr><td>Expensive turn (<code>VANI_TURN_WARN</code>)</td><td>$0.03</td><td>Logged as a warning</td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">List prices used (per 1M tokens): Gemini Live audio/picture in $3, text in $0.50, audio out $12, text out $2; set <code>VANI_PRICE_*</code> to follow price changes. <code>tests/budget_test.py</code> replays the $15 day offline and proves each limit trips.</p>
+</section>
+
+<section id="c8">
+ <div class="ch">Chapter 8</div>
+ <h2>Accounts: sign in with Google</h2>
+ <p>So anyone can install Vani and get private data, the tray has "Sign in with Google". It is OAuth 2.0 for installed apps with PKCE: Vani starts a tiny web server on 127.0.0.1, opens Google's sign-in page in the browser, receives a one-time code, swaps it for a Google ID token, and Firebase Auth (<code>accounts:signInWithIdp</code>) turns it into a Firebase user. Vani never sees the password. The refresh token is kept locally, so it is a one-time sign-in; Firestore rules give each user only their own folder.</p>
+ <p class="note">Needs a "Desktop app" OAuth client in the project's Google Cloud console (<code>VANI_GOOGLE_CLIENT_ID</code> / <code>_SECRET</code>) and Google enabled in Firebase Authentication. Without them Vani uses an anonymous Firebase user tied to the PC.</p>
+</section>
+
+<section id="c9">
+ <div class="ch">Chapter 9</div>
+ <h2>Safety rules in the code</h2>
+ <div class="grid">
+  <div><h3>Starting jobs</h3><p>Only for words actually heard from the user. Speech addressed to someone else by name gets no reply.</p></div>
+  <div><h3>Irreversible actions</h3><p>Clicks that send, delete, pay, publish or overwrite are blocked unless the latest command asked for them.</p></div>
+  <div><h3>Terminal</h3><p>Commands that delete, install, push, kill processes or download need a spoken yes.</p></div>
+  <div><h3>Secrets</h3><p>No passwords, codes or card numbers typed; secret files never read; a secret seen on camera is never repeated.</p></div>
+  <div><h3>Privacy</h3><p>Nothing sent or logged while asleep. Camera only on request, one picture, never saved. Screen pictures only of Filmora.</p></div>
+  <div><h3>Keys</h3><p>All keys live in <code>.env</code> (git-ignored), never in code. The Chrome bridge only accepts its own extension on 127.0.0.1.</p></div>
+ </div>
+</section>
+
+<section id="c10">
+ <div class="ch">Chapter 10</div>
+ <h2>Building and packaging a Windows app from Python</h2>
+ <p>This is the part most people get stuck on. Vani does <strong>not</strong> freeze Python into one .exe (PyInstaller-style bundles are huge with CUDA and Qt, and antivirus often flags them). Instead the installer ships the source and a tiny tool, and builds a private Python on the user's PC:</p>
+ <figure>
+  <svg class="dg" viewBox="0 0 1100 170" role="img" aria-label="Build pipeline: Python source, Inno Setup compiles VaniSetup.exe, the installer copies files to LocalAppData Programs Vani, setup.cmd uses uv to install Python 3.12 and packages into a private venv, shortcuts run pythonw -m vani --supervise at start-up.">
+   <defs><marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4b5b55"/></marker></defs>
+   <rect x="10" y="40" width="180" height="80" rx="6"/><text class="t" x="100" y="72" text-anchor="middle">Python source</text><text class="s" x="100" y="92" text-anchor="middle">vani/*.py, extension, icon</text>
+   <rect x="230" y="40" width="190" height="80" rx="6"/><text class="t" x="325" y="72" text-anchor="middle">Inno Setup (ISCC)</text><text class="s" x="325" y="92" text-anchor="middle">vani.iss → VaniSetup.exe</text>
+   <rect x="460" y="40" width="190" height="80" rx="6"/><text class="t" x="555" y="72" text-anchor="middle">Installer copies files</text><text class="s" x="555" y="92" text-anchor="middle">%LOCALAPPDATA%\Programs\Vani</text>
+   <rect x="690" y="40" width="190" height="80" rx="6" class="hot"/><text class="t" x="785" y="66" text-anchor="middle">setup.cmd + uv</text><text class="s" x="785" y="86" text-anchor="middle">Python 3.12 + .venv</text><text class="s" x="785" y="104" text-anchor="middle">pip install requirements</text>
+   <rect x="920" y="40" width="170" height="80" rx="6"/><text class="t" x="1005" y="66" text-anchor="middle">Shortcuts</text><text class="s" x="1005" y="86" text-anchor="middle">Desktop, Start, Startup</text><text class="s" x="1005" y="104" text-anchor="middle">pythonw -m vani --supervise</text>
+   <line x1="190" y1="80" x2="226" y2="80" marker-end="url(#k)"/><line x1="420" y1="80" x2="456" y2="80" marker-end="url(#k)"/><line x1="650" y1="80" x2="686" y2="80" marker-end="url(#k)"/><line x1="880" y1="80" x2="916" y2="80" marker-end="url(#k)"/>
+   <text class="lab" x="550" y="155" text-anchor="middle">no admin rights needed (per-user install); uninstall removes the private Python and venv</text>
+  </svg>
+  <figcaption>From Python files to an app in the Start menu that starts with Windows.</figcaption>
+ </figure>
+ <ol class="steps">
+  <li><div><h3>Write it as a package</h3><code>vani/__main__.py</code> makes <code>python -m vani</code> work. <code>--supervise</code> runs a parent process that restarts the app in 3 s if it crashes and holds a mutex so only one Vani runs.</div></li>
+  <li><div><h3>A tray app, no console</h3>PySide6 (Qt) gives the tray icon, menu and the small orb. Shortcuts use <code>pythonw.exe</code>, the console-less Python, so no black window appears.</div></li>
+  <li><div><h3>The installer script</h3><code>installer/vani.iss</code> (Inno Setup, free): per-user install to <code>{localappdata}\Programs\Vani</code> with <code>PrivilegesRequired=lowest</code> (no admin prompt), copies source, assets, the Chrome extension, <code>requirements.txt</code>, <code>.env.example</code>, <code>uv.exe</code> and <code>setup.cmd</code>; creates Desktop, Start-menu and Startup shortcuts.</div></li>
+  <li><div><h3>Setup on the user's PC</h3>The installer runs <code>setup.cmd</code>: <code>uv python install 3.12</code> into the app folder, creates <code>.venv</code>, <code>uv pip install -r requirements.txt</code> (retried three times, since antivirus can lock new files), copies <code>.env.example</code> to <code>.env</code>, logs to <code>setup.log</code>. Re-running it is safe.</div></li>
+  <li><div><h3>Build and install</h3>
+<pre><code>"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" /Q installer\vani.iss    # → dist\VaniSetup.exe
+dist\VaniSetup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART                # silent install</code></pre>
+  Bump <code>AppVersion</code> in the .iss and <code>__version__</code> each release; the same AppId makes it an upgrade.</div></li>
+  <li><div><h3>Keys</h3>The user puts their own keys in <code>.env</code> (Gemini, OpenAI, Langfuse, Firebase, Pinecone). Bring-your-own-key means each user pays only their own usage.</div></li>
+ </ol>
+ <h3 style="margin-top:24px">From zero: your own Python app as a Windows program</h3>
+ <p>The same recipe works for any Python desktop app. Do it in this order and check each stage before the next.</p>
+ <ol class="steps">
+  <li><div><h3>1. Run it from source</h3>A project folder with a package (<code>myapp/__init__.py</code>, <code>myapp/__main__.py</code>), a <code>requirements.txt</code>, and a virtual environment:
+<pre><code>uv venv .venv --python 3.12
+uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+.venv\Scripts\python.exe -m myapp</code></pre>Only move on when this works on your PC.</div></li>
+  <li><div><h3>2. Make it a quiet tray app</h3>Run it with <code>pythonw.exe</code> instead of <code>python.exe</code>: no black console window. Because there is no console, <code>print()</code> goes nowhere, so send output to a log file in <code>%LOCALAPPDATA%\MyApp</code> from the very first line of <code>__main__.py</code>. A tray icon and menu come from PySide6 (<code>QSystemTrayIcon</code>).</div></li>
+  <li><div><h3>3. Keep user data out of the install folder</h3>Program files go in <code>%LOCALAPPDATA%\Programs\MyApp</code>; settings, logs, caches and keys go in <code>%LOCALAPPDATA%\MyApp</code> and <code>.env</code>. Then an upgrade or reinstall never wipes the user's data.</div></li>
+  <li><div><h3>4. One copy only, always running</h3>A named Windows mutex stops a second copy starting. A small supervisor (<code>--supervise</code>) restarts the app if it crashes, and a "quit" flag file tells it when the user really meant to quit.</div></li>
+  <li><div><h3>5. Write the installer</h3>Install Inno Setup (free). One <code>.iss</code> file lists the files to copy, the shortcuts (Desktop, Start menu, and the <code>{userstartup}</code> folder so it starts with Windows) and what to run after copying. <code>PrivilegesRequired=lowest</code> makes it a per-user install with no admin prompt.</div></li>
+  <li><div><h3>6. Let the installer build Python on the user's PC</h3>Ship <code>uv.exe</code> and a <code>setup.cmd</code>. The installer runs it once: download Python 3.12 into the app folder, make <code>.venv</code>, install the requirements. The user never installs Python themselves, and it never touches any other Python on their PC.</div></li>
+  <li><div><h3>7. Build, install, test on a clean PC</h3><code>ISCC.exe myapp.iss</code> produces <code>MyAppSetup.exe</code>. Test it on a PC or Windows Sandbox that has never had Python: that is where missing files and wrong paths show up.</div></li>
+ </ol>
+ <div class="lesson"><strong>Pitfalls that cost us time.</strong> (1) Antivirus briefly locks newly written files during install: retry the package install. (2) Use real folder paths, not links: the installer may not follow uv's linked Python folder. (3) GPU packages (CUDA for Whisper) are large: the first install takes minutes, so say so in the installer's status text. (4) The working folder of a shortcut matters: set it to the app folder or relative paths break. (5) Close the running app before upgrading (<code>CloseApplications=yes</code>), or files stay locked. (6) Never ship your own <code>.env</code>: ship <code>.env.example</code> and copy it on first install.</div>
+</section>
+
+<section id="c11">
+ <div class="ch">Chapter 11</div>
+ <h2>Testing and evaluation</h2>
+ <p>Tests cost real money, so they are targeted: one or two cases per change, in a standalone test Chrome, never the user's own profile.</p>
+ <div class="grid">
+  <div><h3>LangGraph evaluation harness</h3><p><code>tests/eval_graph.py</code> is a graph: setup → pick case → run the real agent → grade → money gate → back to pick → report. It grades what really happened on the PC (Notepad's text, open windows, the volume), not what the agent claims; <code>--judge</code> adds an Astra score; it stops at its own budget and writes JSON + Markdown reports and a Langfuse event.</p></div>
+  <div><h3>Offline tests (free)</h3><p><code>budget_test.py</code> (the $15 replay, 9 checks), <code>auth_test.py</code> (Google sign-in flow with a fake redirect), <code>cloud_test.py</code> (merge logic, plus a live round trip when Firebase is ready), <code>pinecone_test.py</code> (store and search by meaning).</p></div>
+ </div>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Check</th><th>Result</th><th>What happened</th></tr></thead>
+  <tbody>
+   <tr><td>Notepad, then same task again</td><td class="ok">Pass</td><td>10 s, then 4 s with app memory</td></tr>
+   <tr><td>Terminal info / risky command</td><td class="ok">Pass</td><td>Read output; asked before deleting, did nothing on no</td></tr>
+   <tr><td>VS Code, volume and speakers</td><td class="ok">Pass</td><td>Opened the file; listed 3 outputs, set 40%</td></tr>
+   <tr><td>Filmora import + timeline</td><td class="ok">Pass</td><td>Closed a popup, imported by name; dragged the clip onto Video 1, clicked "Match to media"</td></tr>
+   <tr><td>Camera look via Astra</td><td class="ok">Pass</td><td>One picture, $0.0024, described correctly</td></tr>
+   <tr><td>Firestore, Pinecone</td><td class="ok">Pass</td><td>Real write/read; search by meaning found the right steps</td></tr>
+   <tr><td>Eval harness (2 cases)</td><td class="ok">Pass</td><td>2/2 for $0.09</td></tr>
+  </tbody>
+ </table></div>
+</section>
+
+<section id="c12">
+ <div class="ch">Chapter 12</div>
+ <h2>Known limits and what comes next</h2>
+ <div class="grid">
+  <div><h3 class="warn">Filmora precision</h3><p>Timeline edits work through a picture and a drag, but the drop position isn't exact yet (a clip landed at 0:26, not 0:00). Trims and cuts are untested.</p></div>
+  <div><h3 class="warn">Camera start-up</h3><p>Opening the camera on Windows takes most of a look's 13 s; keeping it warm briefly would cut that.</p></div>
+  <div><h3 class="warn">Voice barge-in</h3><p>The microphone is muted while Vani speaks so she doesn't hear herself; stopping her is by hotkey for now.</p></div>
+  <div><h3>Real OpenAI costs</h3><p>Astra's price in the guard is an estimate until set from the price list; an admin key would let Vani read real daily costs.</p></div>
+  <div><h3>Accounts for everyone</h3><p>Google sign-in is built; it needs the Desktop OAuth client, and the consent screen published so anyone can sign in.</p></div>
+ </div>
+</section>
+</main>
+<footer><div class="wrap">Vani 0.6.1 · Windows 10/11 · Python 3.12 · Gemini Live + GPT-6.3 Astra · Firestore + Pinecone · design and build guide</div></footer>
+</body>
+</html>
