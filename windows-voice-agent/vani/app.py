@@ -74,6 +74,7 @@ class Bridge(QObject):
     heard = Signal(str)       # what you said, in English
     ask = Signal(str)         # Yes / No question
     done = Signal()
+    notice = Signal(str)      # Windows notification from the tray: things he must see even with text off
 
 
 class Worker(threading.Thread):
@@ -123,6 +124,11 @@ class Worker(threading.Thread):
                 print(f"[budget] not waking: {why}")
                 activity.note(f"Did not wake: {why}")
                 self.bridge.answer.emit(f"Voice paused: {why}")
+                # the text overlay is off by default, so say it where it is always seen (at most every 10 min)
+                if time.time() - getattr(self, "_budget_notice_at", 0) > 600:
+                    self._budget_notice_at = time.time()
+                    self.bridge.notice.emit(f"Vani is paused: {why}. Raise VANI_DAILY_BUDGET in .env "
+                                            "or wait until midnight.")
                 return
         self.open_talk()
         _, command = split_wake(text)
@@ -881,6 +887,7 @@ def main() -> int:
     bridge.level.connect(pill.set_level)
     bridge.ask.connect(pill.ask)
     bridge.done.connect(pill.done)
+    bridge.notice.connect(lambda text: tray.showMessage("Vani", text))
     pill.stop_clicked.connect(worker.request_stop)
     pill.answered.connect(worker.answer_question)
     pill.idle()  # Vani's orb is always on screen

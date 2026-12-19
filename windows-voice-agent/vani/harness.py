@@ -203,9 +203,43 @@ def _plain(agent, s: Job) -> Job:
     return s
 
 
-@observe(name="vani-job")
+# Bigger jobs: several steps, research, many items, or a long request. Everything else is a quick command.
+_BIG = re.compile(r"\b(and then|then|after that|research|compare|summari[sz]e|every|each|all the|all of|"
+                  r"edit|timeline|report|write (a|an|the)|draft|build|find .* and|collect|"
+                  r"step by step|for each|one by one|background)\b", re.I)
+
+
+def is_big(command: str) -> bool:
+    """Only bigger jobs pay for the harness (Pinecone recall, verify, remember). Quick ones run at once."""
+    first = command.split("\n(spoken:")[0]  # the English instruction, not the original words
+    return len(first.split()) > 14 or bool(_BIG.search(first))
+
+
+def _remember_quick(command: str, answer: str, started: float, spent_before: float) -> None:
+    """A quick command still lands in Firestore, in the background, so it never slows the answer."""
+    import threading
+    s: Job = {"id": uuid.uuid4().hex[:8], "command": command, "answer": answer, "started": started,
+              "spent_before": spent_before}
+    s.update(verify(s))
+    threading.Thread(target=remember, args=(s,), daemon=True, name="remember-quick").start()
+
+
 def run(agent, command: str) -> str:
-    """Run one job through the graph and return the spoken answer."""
+    """One job: quick commands go straight to the agent; bigger ones through the LangGraph graph."""
+    if not is_big(command):
+        started, before = time.time(), _spent()
+        answer = agent.run(command)  # the agent loop still checks the budget before every AI call
+        try:
+            _remember_quick(command, answer, started, before)
+        except Exception as e:
+            print(f"[harness] quick remember: {e}")
+        return answer
+    return run_graph(agent, command)
+
+
+@observe(name="vani-job")
+def run_graph(agent, command: str) -> str:
+    """Run one bigger job through the graph and return the spoken answer."""
     graph = getattr(agent, "_job_graph", "unset")
     if graph == "unset":
         graph = agent._job_graph = build(agent)

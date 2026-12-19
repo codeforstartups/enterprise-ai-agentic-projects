@@ -1,69 +1,106 @@
 # Vani: C4 architecture
 
 Paste either block into https://mermaid.live, or view this file on GitHub (it renders Mermaid).
+Drawn as Mermaid flowcharts in C4 style: rounded = people, double border = the system,
+cylinders = data stores, slanted = what goes in and comes out, dashed box = what runs on the PC.
+
+Colours: **navy** = people, **blue** = Vani and its steps, **red** = AI and guards,
+**yellow** = data and memory, **grey** = outside services and Windows.
 
 ## Level 1: System context
 
 ```mermaid
-C4Context
-  title Vani: system context
-  Person(user, "User", "Speaks to Vani in English or Hindi")
-  System(vani, "Vani", "Voice assistant that runs the Windows PC")
-  System_Ext(win, "Windows PC", "Apps, Chrome, terminal, sound, tray, camera")
-  System_Ext(gemini, "Google Gemini Live", "Real-time voice conversation")
-  System_Ext(openai, "OpenAI GPT-6.3 Astra", "Decides every action, reads pictures")
-  System_Ext(pinecone, "Pinecone", "Search past steps and jobs by meaning")
-  System_Ext(firebase, "Firebase", "Google sign-in, Firestore personal memory")
-  System_Ext(langfuse, "Langfuse", "Traces, cost, evaluation")
+flowchart TD
+  user(["User<br/>speaks English or Hindi"])
+  apps["Windows apps<br/>VS Code · Claude · Chrome ·<br/>Filmora · terminal · Settings"]
 
-  Rel(user, vani, "Talks to", "microphone / speaker")
-  Rel(vani, win, "Reads and controls", "UI Automation, extension, PowerShell")
-  Rel(vani, gemini, "Streams voice", "WebSocket")
-  Rel(vani, openai, "Asks for the next action", "Responses API")
-  Rel(vani, pinecone, "Stores and searches memory", "HTTPS")
-  Rel(vani, firebase, "Signs in, syncs memory", "REST")
-  Rel(vani, langfuse, "Sends traces and costs", "OTLP / HTTPS")
+  vani[["Vani<br/>voice assistant that<br/>runs your Windows PC"]]
+
+  gemini["Google Gemini Live<br/>real-time voice"]
+  astra["OpenAI GPT-6.3 Astra<br/>decides every action"]
+  pinecone[("Pinecone<br/>memory search<br/>by meaning")]
+  firebase[("Firebase<br/>Google sign-in +<br/>Firestore memory")]
+  langfuse["Langfuse<br/>traces + cost"]
+
+  user -->|talks to| vani
+  apps <-->|reads & controls| vani
+  vani -->|voice| gemini
+  vani -->|next action| astra
+  vani -->|remembers + searches| pinecone
+  vani -->|signs in + syncs| firebase
+  vani -->|traces| langfuse
+
+  classDef person fill:#14213D,stroke:#14213D,color:#FFFFFF
+  classDef core fill:#1D4ED8,stroke:#14213D,stroke-width:3px,color:#FFFFFF
+  classDef ai fill:#E63946,stroke:#9B1C24,color:#FFFFFF
+  classDef data fill:#FFC93C,stroke:#B8860B,color:#14213D
+  classDef ext fill:#EEF0F4,stroke:#6B7280,color:#14213D
+  class user person
+  class vani core
+  class astra,langfuse ai
+  class pinecone,firebase data
+  class gemini,apps ext
 ```
 
-## Level 2: Containers
+## Level 2: Containers (one request, start to finish)
 
 ```mermaid
-C4Container
-  title Vani: containers
-  Person(user, "User", "Speaks to Vani")
+flowchart TD
+  said[/"You: 'Vani, open PLAN.md in VS Code'"/]
 
-  System_Boundary(pc, "Vani on the Windows PC (Python 3.12, installed by VaniSetup.exe)") {
-    Container(sup, "Supervisor", "pythonw -m vani --supervise", "Keeps one copy running, restarts in 3 s")
-    Container(tray, "Tray app + wake word", "PySide6, faster-whisper (CUDA)", "Listens for 'Vani' on the PC, free")
-    Container(talk, "Conversation", "conversation.py", "One Gemini Live session; tools start, update and stop jobs")
-    Container(guard, "Dispatcher + guardrail", "app.py", "Job only for words really heard; one thread per job")
-    Container(harness, "Job harness", "LangGraph: harness.py", "recall, budget, act, verify, remember")
-    Container(agent, "Agent loop", "agent.py", "Read state, one action, check, repeat")
-    Container(cost, "Cost guard", "usage.py", "$3 a day, $1 an hour, prices every call")
-    ContainerDb(local, "Local cache", "JSON in %LOCALAPPDATA%\\Vani", "App memory, page programs, cost.csv, diary")
-    Container(hands, "Hands", "desktop.py, everyday_chrome.py, system.py, eyes.py", "UI Automation, Chrome bridge, terminal, Windows, camera")
-  }
+  subgraph PC["Vani on your Windows PC · Python 3.12 · VaniSetup.exe"]
+    ears["Wake word<br/>faster-whisper, on the PC, free"]
+    talk["Conversation<br/>Gemini Live session"]
+    guard["Dispatcher + guardrail<br/>only words really heard"]
+    subgraph JOB["Job harness · LangGraph"]
+      recall["recall<br/>cache first"]
+      budget["budget<br/>$3 a day · $1 an hour"]
+      act["act<br/>agent loop: read, act, check"]
+      verify["verify<br/>honest outcome"]
+      remember["remember<br/>save what worked"]
+    end
+    cache[("Local cache<br/>JSON, read first")]
+    hands["Hands<br/>UI Automation ·<br/>Chrome bridge · terminal"]
+  end
 
-  System_Ext(win, "Windows apps", "VS Code, Claude, Notepad, Filmora, Chrome, Settings ...")
-  System_Ext(gemini, "Gemini Live", "Voice")
-  System_Ext(openai, "GPT-6.3 Astra", "Decisions and pictures")
-  SystemDb_Ext(pinecone, "Pinecone", "vani-memory: per-app steps, past jobs")
-  SystemDb_Ext(firestore, "Firestore", "users/{uid}: app_memory, jobs, activity")
-  System_Ext(langfuse, "Langfuse", "Traces")
+  gemini["Gemini Live<br/>voice"]
+  astra["GPT-6.3 Astra<br/>next action"]
+  apps["Windows apps"]
+  pinecone[("Pinecone<br/>steps + jobs")]
+  firestore[("Firestore<br/>users/uid")]
+  langfuse["Langfuse<br/>traces + cost"]
+  answer[/"Spoken answer: 'PLAN.md is open'"/]
 
-  Rel(user, tray, "Says 'Vani'")
-  Rel(tray, talk, "Opens")
-  Rel(talk, gemini, "Audio both ways", "WebSocket")
-  Rel(talk, guard, "start_task")
-  Rel(guard, harness, "Runs job")
-  Rel(harness, cost, "Checks budget")
-  Rel(harness, local, "Recall first")
-  Rel(harness, pinecone, "Recall similar jobs, remember")
-  Rel(harness, firestore, "Remember job")
-  Rel(harness, agent, "Act")
-  Rel(agent, openai, "Next action", "Responses API, prompt cache")
-  Rel(agent, hands, "Do action")
-  Rel(hands, win, "Read tree, act", "UI Automation")
-  Rel(harness, langfuse, "Trace per job")
-  Rel(sup, tray, "Restarts")
+  said --> ears
+  ears -->|opens| talk
+  talk <-->|audio| gemini
+  talk -->|start_task| guard
+  guard --> recall
+  recall --> budget --> act --> verify --> remember
+  recall <--> cache
+  recall -.->|no local match| pinecone
+  act -->|state| astra
+  act --> hands
+  hands -->|read tree, act| apps
+  remember --> cache
+  remember --> firestore
+  remember --> pinecone
+  JOB -.->|trace per job| langfuse
+  remember --> answer
+
+  classDef person fill:#14213D,stroke:#14213D,color:#FFFFFF
+  classDef core fill:#1D4ED8,stroke:#14213D,color:#FFFFFF
+  classDef step fill:#DBEAFE,stroke:#1D4ED8,stroke-width:2px,color:#14213D
+  classDef ai fill:#E63946,stroke:#9B1C24,color:#FFFFFF
+  classDef data fill:#FFC93C,stroke:#B8860B,color:#14213D
+  classDef ext fill:#EEF0F4,stroke:#6B7280,color:#14213D
+  classDef io fill:#FFFFFF,stroke:#1D4ED8,stroke-width:2px,color:#14213D
+  class said,answer io
+  class ears,talk,hands core
+  class guard,budget,astra,langfuse ai
+  class recall,act,verify,remember step
+  class cache,pinecone,firestore data
+  class gemini,apps ext
+  style PC fill:#F3F6FD,stroke:#1D4ED8,stroke-width:2px,stroke-dasharray:6 4,color:#1D4ED8
+  style JOB fill:#FFF8E1,stroke:#E0A800,stroke-width:2px,color:#14213D
 ```

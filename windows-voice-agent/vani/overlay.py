@@ -9,6 +9,8 @@ It never takes keyboard focus, so it does not get in the way of the app Vani is 
 from __future__ import annotations
 
 import math
+import os
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRect, QRectF, Qt, QTimer, Signal
@@ -54,13 +56,25 @@ class StatusPill(QWidget):
         label = {"listening": "Listening…", "speaking": "Speaking…"}.get(mode, "Working…")
         self._set(mode, label, "", buttons=False)
 
+    SHOW_TEXT = os.environ.get("VANI_SHOW_TEXT", "on").lower() not in ("0", "off", "false", "no")
+
     def show_heard(self, text: str) -> None:
-        """What you said is not written on screen."""
-        self._set("working", "Working…", "", buttons=False)
+        """What you said, written under the orb (VANI_SHOW_TEXT=off hides it)."""
+        if self.SHOW_TEXT and text.strip():
+            self._set("listening", "Listening…", f"You: {text.strip()[-300:]}", buttons=False)
+        else:
+            self._set("working", "Working…", "", buttons=False)
 
     def show_answer(self, text: str) -> None:
-        """Replies are not written on screen: the pill just goes away."""
-        self.idle()
+        """Vani's reply, written on screen like a caption: no Notepad, nothing opened. It stays long enough
+        to read (about 4 s plus 60 ms a character, at most 25 s), then she shrinks back to the orb."""
+        if not (self.SHOW_TEXT and text.strip()):
+            self.idle()
+            return
+        self._set("speaking", "Vani", text.strip()[:1200], buttons=False)
+        linger = int(min(25000, 4000 + 60 * len(text)))
+        self._answer_until = time.time() + linger / 1000
+        self._hide_timer.start(linger)
 
     def set_level(self, v: float) -> None:
         """Microphone level while you talk (0..1): drives the equalizer around the orb."""
@@ -77,7 +91,8 @@ class StatusPill(QWidget):
 
     def done(self, linger_ms: int = 1500) -> None:
         if not self._want_buttons:
-            self._hide_timer.start(linger_ms)  # back to the small orb
+            left = int((getattr(self, "_answer_until", 0) - time.time()) * 1000)
+            self._hide_timer.start(max(linger_ms, left))  # back to the small orb, after the reply was readable
 
     # ---------------- internals ----------------
     def _set(self, mode: str, text: str, detail: str, buttons: bool) -> None:
@@ -121,9 +136,13 @@ class StatusPill(QWidget):
             y = h - 40 + 4 if self.detail else (self.H - 30) / 2
             x = w - 12 - 64
             self.buttons = [("No", QRectF(x, y, 64, 30), False), ("Yes", QRectF(x - 72, y, 64, 30), True)]
-        # bottom-right corner, above the taskbar: never covers Chrome's tabs or address bar
         screen = QApplication.primaryScreen().availableGeometry()
-        self.setGeometry(screen.right() - w - 18, screen.bottom() - h - 18, w, h)
+        if os.environ.get("VANI_ORB_POSITION", "top").lower() == "corner":
+            # bottom-right corner, above the taskbar: never covers Chrome's tabs or address bar
+            self.setGeometry(screen.right() - w - 18, screen.bottom() - h - 18, w, h)
+        else:
+            # top centre, just below the laptop camera: she looks at you while you talk (VANI_ORB_POSITION=top)
+            self.setGeometry(screen.center().x() - w // 2, screen.top() + int(os.environ.get("VANI_ORB_TOP", "26")), w, h)
 
     def _tick(self) -> None:
         self.phase = (self.phase + 0.08) % (2 * math.pi)

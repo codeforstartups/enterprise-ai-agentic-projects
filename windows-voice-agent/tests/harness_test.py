@@ -34,21 +34,26 @@ def check(name, cond):
 usage.blocked = lambda: ""
 a = FakeAgent(["Notepad has the text."])
 check("graph is built with langgraph", harness.build(a) is not None)
-check("a normal job returns the agent's answer", harness.run(a, "write hello in notepad") == "Notepad has the text.")
+check("a normal job returns the agent's answer", harness.run_graph(a, "write hello in notepad") == "Notepad has the text.")
 
 a = FakeAgent([RuntimeError("network"), "Done on the second try."])
-check("a crash gets exactly one retry", harness.run(a, "open vs code") == "Done on the second try." and len(a.calls) == 2)
+check("a crash gets exactly one retry", harness.run_graph(a, "open vs code") == "Done on the second try." and len(a.calls) == 2)
 
 a = FakeAgent([RuntimeError("x"), RuntimeError("y"), "never"])
-ans = harness.run(a, "open filmora")
+ans = harness.run_graph(a, "open filmora")
 check("two crashes stop honestly, no third call", len(a.calls) == 2 and "error" in ans)
 
 usage.blocked = lambda: "today's budget is used up"
 a = FakeAgent(["should not run"])
-ans = harness.run(a, "open chrome")
+ans = harness.run_graph(a, "open chrome")
 check("budget blocked: no agent call at all", a.calls == [] and "budget" in ans)
 
 s = harness.verify({"answer": "I couldn't find the file."})
 check("verify marks an honest failure", s["outcome"] == "failed")
-print(f"{ok}/6 passed")
-sys.exit(0 if ok == 6 else 1)
+check("quick command skips the graph", not harness.is_big("open notepad") and not harness.is_big("volume to 40 percent"))
+check("bigger job uses the graph", harness.is_big("research flights to Goa and then summarise them in notepad"))
+usage.blocked = lambda: ""
+a = FakeAgent(["Notepad is open."])
+check("quick command answers straight from the agent", harness.run(a, "open notepad") == "Notepad is open." and a.calls == [("open notepad", "")])
+print(f"{ok}/9 passed")
+sys.exit(0 if ok == 9 else 1)

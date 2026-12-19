@@ -3,7 +3,7 @@
 ; and starts Vani with Windows. API keys are never bundled: they live in .env on the user's PC.
 
 #define AppName "Vani"
-#define AppVersion "0.6.2"
+#define AppVersion "0.6.3"
 
 [Setup]
 AppId={{7A1D3C55-2B7E-4B7F-9E0C-5A7A1E5C0D11}
